@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap");
+
+@theme {
+  --font-sans: "Prompt", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Prompt", ui-monospace, monospace;
+}
+
+html {
+  font-family: "Prompt", sans-serif;
+}
+
+body,
+#root,
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+.swal2-popup,
+.swal2-title,
+.swal2-html-container,
+.swal2-confirm,
+.swal2-cancel {
+  font-family: "Prompt", sans-serif !important;
+}
+
+.recharts-wrapper text {
+  font-family: "Prompt", sans-serif;
+}

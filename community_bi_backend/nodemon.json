@@ -1,0 +1,5 @@
+{
+  "watch": ["server.js", ".env", ".env.development"],
+  "ext": "js,json,env",
+  "ignore": ["uploads/*", "node_modules/*", "build/*"]
+}
