@@ -14,6 +14,7 @@ import SalesAction from "./components/SalesAction";
 import ReportAnalytics from "./components/ReportAnalytics";
 import GeneralLedger from "./components/GeneralLedger";
 import ProductionCalculator from "./components/ProductionCalculator";
+import ProductionTracking from "./components/ProductionTracking";
 import AuthPage from "./components/AuthPage";
 import AdminDashboard from "./components/AdminDashboard";
 
@@ -181,6 +182,7 @@ export default function App() {
       case "sales": return `ข้อมูลการขาย`;
       case "sale-action": return `จุดขายหน้าร้าน`;
       case "production": return `คำนวณต้นทุนการผลิต`;
+      case "production-tracking": return `บันทึกการผลิต (กำลังผลิต)`;
       case "members": return `บัญชีแยกประเภท`;
       case "reports": return `รายงานวิเคราะห์`;
       case "admin_panel": return `จัดการระบบ`;
@@ -262,6 +264,7 @@ export default function App() {
               {activeMenu === "sales" && <SalesRecord onCreate={() => setActiveMenu("sale-action")} />}
               {activeMenu === "sale-action" && <SalesAction onBack={() => setActiveMenu("sales")} onRecordSale={handleRecordSale} />}
               {activeMenu === "production" && <ProductionCalculator />}
+              {activeMenu === "production-tracking" && <ProductionTracking />}
               {activeMenu === "members" && <GeneralLedger accountName="เงินสด" accountNumber="101" initialData={ledgerEntries} />}
               {activeMenu === "reports" && <ReportAnalytics />}
               {activeMenu === "admin_panel" && <AdminDashboard onSwitchUser={handleAdminSwitchUser} />}

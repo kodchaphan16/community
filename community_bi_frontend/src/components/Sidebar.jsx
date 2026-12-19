@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import {
   LayoutDashboard,
   Package,
+  Factory,
   BarChart3,
   FileText,
   Users,
@@ -53,6 +54,7 @@ export default function Sidebar({
   const menuItems = [
     { id: "dashboard", label: "ภาพรวม", icon: <LayoutDashboard size={26} /> },
     { id: "products", label: "ผลิตสินค้า", icon: <Package size={26} /> },
+    { id: "production-tracking", label: "กำลังผลิต", icon: <Factory size={26} /> },
     { id: "stock", label: "สต็อกสินค้า", icon: <Store size={26} /> },
     { id: "sales", label: "บันทึกการขาย", icon: <BarChart3 size={26} /> },
     { id: "members", label: "บัญชีแยกประเภท", icon: <Users size={26} /> },

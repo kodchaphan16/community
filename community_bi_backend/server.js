@@ -919,6 +919,153 @@ app.delete("/api/admin/users/:id", (req, res) => {
   });
 });
 
+// ==========================================
+// 🏭 Production Batches APIs (กำลังผลิต / เสร็จสิ้น)
+// ==========================================
+
+app.get("/api/production-batches", async (req, res) => {
+  const { org_id, status } = req.query;
+  if (!org_id) {
+    return res.status(400).json({ message: "org_id is required" });
+  }
+  try {
+    let sql = `
+      SELECT pb.*, p.name AS product_name, p.unit, p.stock AS current_stock, p.price, p.cost
+      FROM production_batches pb
+      JOIN products p ON pb.product_id = p.id
+      WHERE pb.organization_id = ?
+    `;
+    const params = [org_id];
+    if (status === "in_progress" || status === "completed") {
+      sql += " AND pb.status = ?";
+      params.push(status);
+    }
+    sql += " ORDER BY (pb.status = 'in_progress') DESC, pb.started_at DESC, pb.id DESC";
+
+    const [batches] = await db.query(sql, params);
+
+    const [summary] = await db.query(
+      `
+      SELECT
+        p.id AS product_id,
+        p.name AS product_name,
+        p.unit,
+        p.stock AS current_stock,
+        COALESCE(SUM(CASE WHEN pb.status = 'in_progress' THEN pb.quantity ELSE 0 END), 0) AS in_progress_qty,
+        COALESCE(SUM(CASE WHEN pb.status = 'completed' THEN pb.quantity ELSE 0 END), 0) AS completed_qty
+      FROM products p
+      LEFT JOIN production_batches pb
+        ON pb.product_id = p.id AND pb.organization_id = p.organization_id
+      WHERE p.organization_id = ?
+      GROUP BY p.id, p.name, p.unit, p.stock
+      ORDER BY p.id ASC
+      `,
+      [org_id]
+    );
+
+    res.json({ batches, summary });
+  } catch (error) {
+    console.error("GET /api/production-batches error:", error);
+    res.status(500).json({ message: "Failed to load production batches", error: error.message });
+  }
+});
+
+app.post("/api/production-batches", async (req, res) => {
+  const { org_id, product_id, quantity, note } = req.body;
+  const qty = Number(quantity);
+  if (!org_id || !product_id || !Number.isInteger(qty) || qty <= 0) {
+    return res.status(400).json({ message: "ข้อมูลไม่ถูกต้อง (ต้องระบุสินค้าและจำนวนมากกว่า 0)" });
+  }
+  try {
+    const [prodRows] = await db.query(
+      "SELECT id FROM products WHERE id = ? AND organization_id = ?",
+      [product_id, org_id]
+    );
+    if (prodRows.length === 0) {
+      return res.status(404).json({ message: "ไม่พบสินค้าในกลุ่มนี้" });
+    }
+    const [result] = await db.query(
+      "INSERT INTO production_batches (organization_id, product_id, quantity, status, note) VALUES (?, ?, ?, 'in_progress', ?)",
+      [org_id, product_id, qty, note ? String(note).trim() : null]
+    );
+    res.status(201).json({ id: result.insertId, message: "บันทึกรายการกำลังผลิตสำเร็จ" });
+  } catch (error) {
+    console.error("POST /api/production-batches error:", error);
+    res.status(500).json({ message: "ไม่สามารถบันทึกการผลิตได้", error: error.message });
+  }
+});
+
+app.patch("/api/production-batches/:id/complete", async (req, res) => {
+  const { id } = req.params;
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query(
+      "SELECT * FROM production_batches WHERE id = ? FOR UPDATE",
+      [id]
+    );
+    if (rows.length === 0) {
+      await conn.rollback();
+      return res.status(404).json({ message: "ไม่พบรายการผลิต" });
+    }
+    const batch = rows[0];
+    if (batch.status === "completed") {
+      await conn.rollback();
+      return res.status(400).json({ message: "รายการนี้เสร็จสิ้นไปแล้ว" });
+    }
+
+    await conn.query(
+      "UPDATE production_batches SET status = 'completed', finished_at = NOW() WHERE id = ?",
+      [id]
+    );
+    await conn.query(
+      "UPDATE products SET stock = stock + ? WHERE id = ?",
+      [batch.quantity, batch.product_id]
+    );
+    await conn.query(
+      "INSERT INTO stock_logs (organization_id, product_id, type, quantity, note) VALUES (?, ?, 'ผลิตเพิ่ม', ?, ?)",
+      [
+        batch.organization_id,
+        batch.product_id,
+        batch.quantity,
+        batch.note
+          ? `ผลิตเสร็จสิ้น (#${batch.id}): ${batch.note}`
+          : `ผลิตเสร็จสิ้น (#${batch.id})`,
+      ]
+    );
+
+    await conn.commit();
+    res.json({ message: "ยืนยันผลิตเสร็จสิ้นและเพิ่มสต็อกเรียบร้อย" });
+  } catch (error) {
+    await conn.rollback();
+    console.error("PATCH /api/production-batches/:id/complete error:", error);
+    res.status(500).json({ message: "อัปเดตสถานะไม่สำเร็จ", error: error.message });
+  } finally {
+    conn.release();
+  }
+});
+
+app.delete("/api/production-batches/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    const [rows] = await db.query(
+      "SELECT status FROM production_batches WHERE id = ?",
+      [id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "ไม่พบรายการผลิต" });
+    }
+    if (rows[0].status === "completed") {
+      return res.status(400).json({ message: "ไม่สามารถลบรายการที่ผลิตเสร็จสิ้นแล้วได้" });
+    }
+    await db.query("DELETE FROM production_batches WHERE id = ?", [id]);
+    res.json({ message: "ยกเลิกรายการผลิตสำเร็จ" });
+  } catch (error) {
+    console.error("DELETE /api/production-batches/:id error:", error);
+    res.status(500).json({ message: "ลบรายการไม่สำเร็จ", error: error.message });
+  }
+});
+
 // Fallback for React Router (SPA) & unknown API routes
 app.use((req, res) => {
   if (req.path.startsWith("/api") || req.path.startsWith("/uploads")) {
