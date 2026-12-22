@@ -15,6 +15,7 @@ import ReportAnalytics from "./components/ReportAnalytics";
 import GeneralLedger from "./components/GeneralLedger";
 import ProductionCalculator from "./components/ProductionCalculator";
 import ProductionTracking from "./components/ProductionTracking";
+import ForecastDashboard from "./components/ForecastDashboard";
 import AuthPage from "./components/AuthPage";
 import AdminDashboard from "./components/AdminDashboard";
 
@@ -24,8 +25,9 @@ export default function App() {
   
   const [activeMenu, setActiveMenu] = useState(() => {
     const savedMenu = localStorage.getItem("active_menu");
-    return savedMenu ? savedMenu : "dashboard";
+    return savedMenu ? savedMenu : "forecast";
   });
+  const [productTab, setProductTab] = useState("list");
   
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAdminViewing, setIsAdminViewing] = useState(false);
@@ -174,7 +176,8 @@ export default function App() {
 
   const getPageTitle = () => {
     switch (activeMenu) {
-      case "dashboard": return `ภาพรวมธุรกิจ`;
+      case "forecast": return `พยากรณ์ & แนะนำการผลิต`;
+      case "dashboard": return `ภาพรวมธุรกิจ (เดิม)`;
       case "products": return `จัดการสินค้า`;
       case "add-product": return `เพิ่มสินค้าใหม่`;
       case "stock": return `สต็อกสินค้า`;
@@ -195,60 +198,58 @@ export default function App() {
 
   return (
     <>
-      <div className="flex bg-slate-100 text-slate-700 font-sans min-h-screen">
+      <div className="flex bg-[#f4f6fb] text-slate-800 font-sans min-h-screen">
 
         <Sidebar activeMenu={activeMenu} setActiveMenu={setActiveMenu} isMobileMenuOpen={isMobileMenuOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} />
 
         <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
 
           {isAdminViewing && (
-            <div className="bg-orange-500 text-white px-4 py-3 flex justify-between items-center shadow-md z-30">
-              <div className="flex items-center gap-3 text-sm md:text-base font-bold animate-pulse">
-                <EyeOff size={24} />
-                <span>คุณกำลังดูข้อมูลในนาม: {user.org_name} ({user.username})</span>
+            <div className="bg-amber-500 text-white px-4 py-2.5 flex justify-between items-center shadow-sm z-30">
+              <div className="flex items-center gap-2.5 text-sm font-semibold">
+                <EyeOff size={20} />
+                <span>กำลังดูข้อมูลในนาม: {user.org_name} ({user.username})</span>
               </div>
-              <button onClick={handleExitAdminView} className="bg-white text-orange-600 px-4 py-2 rounded-xl text-sm font-black hover:bg-orange-50 active:scale-95 transition-all shadow-sm">
-                กลับสู่ระบบ Admin
+              <button onClick={handleExitAdminView} className="bg-white text-amber-700 px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-50 transition-all shadow-sm">
+                กลับสู่โหมด Admin
               </button>
             </div>
           )}
 
-          <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex justify-between items-center shrink-0 shadow-sm z-20">
+          <header className="bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 h-20 flex justify-between items-center shrink-0 z-20">
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-              {/* ✅ เปลี่ยนปุ่มให้ใช้ lg:hidden เพื่อให้โผล่มาตอนเปิดใน Tablet */}
               <button 
                 onClick={() => setIsMobileMenuOpen(true)} 
-                className="lg:hidden p-2.5 sm:p-3 bg-white border-2 border-slate-200 rounded-xl text-slate-700 hover:bg-slate-50 shadow-sm active:scale-95 transition-all shrink-0"
+                className="lg:hidden p-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 transition-colors shrink-0"
               >
-                <Menu size={32} />
+                <Menu size={24} />
               </button>
               
               <div className="min-w-0">
-                <h2 className="text-xl md:text-3xl font-black text-slate-800 tracking-tight truncate">{getPageTitle()}</h2>
-                <p className="text-xs md:text-base font-bold text-slate-500 flex items-center gap-2 mt-1 truncate">
-                  <span className={`w-2.5 h-2.5 rounded-full animate-pulse shrink-0 ${isAdminViewing ? "bg-orange-500" : "bg-emerald-500"}`}></span>
-                  ระบบออนไลน์ • {user.org_name || "สาขาสุราษฎร์ธานี"}
+                <h2 className="text-lg md:text-2xl font-bold text-slate-900 tracking-tight truncate">{getPageTitle()}</h2>
+                <p className="text-xs md:text-sm font-medium text-slate-500 flex items-center gap-2 mt-0.5 truncate">
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${isAdminViewing ? "bg-amber-500" : "bg-indigo-500"}`}></span>
+                  {user.org_name || "วิสาหกิจชุมชนตำบลท่าเคย"}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-              <button className="relative p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-600 transition-colors">
-                <Bell size={24} />
-                <span className="absolute top-2 right-2 w-3 h-3 bg-red-500 border-2 border-white rounded-full"></span>
+            <div className="flex items-center gap-3 shrink-0">
+              <button className="relative p-2.5 bg-slate-100/80 hover:bg-slate-200/70 rounded-xl text-slate-600 transition-colors">
+                <Bell size={20} />
+                <span className="absolute top-2 right-2 w-2 h-2 bg-indigo-600 rounded-full"></span>
               </button>
 
-              {/* ✅ เปลี่ยนการซ่อนข้อความโปรไฟล์ให้ใช้ lg:flex เพื่อไม่ให้เบียดบนหน้าจอ Tablet */}
-              <div className="hidden lg:flex items-center gap-4 pl-4 border-l-2 border-slate-100">
+              <div className="hidden lg:flex items-center gap-3 pl-3 border-l border-slate-200">
                 <div className="text-right">
-                  <p className="text-base font-black text-slate-800">{user.username || "User"}</p>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{user.role || "สมาชิก"}</p>
+                  <p className="text-sm font-bold text-slate-800 leading-tight">{user.username || "User"}</p>
+                  <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">{user.role || "สมาชิก"}</p>
                 </div>
               </div>
-              <button onClick={handleLogout} className="group relative bg-slate-50 rounded-full p-1 border border-slate-200 hover:border-red-200 hover:bg-red-50 transition-all">
-                <UserCircle size={44} className="text-slate-400 group-hover:text-red-500 transition-colors" />
-                <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-1 border border-slate-200 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm">
-                  <LogOut size={14} className="text-red-500" />
+              <button onClick={handleLogout} title="ออกจากระบบ" className="group relative bg-indigo-50 rounded-full p-1 border border-indigo-100 hover:border-rose-200 hover:bg-rose-50 transition-all">
+                <UserCircle size={36} className="text-indigo-500 group-hover:text-rose-500 transition-colors" />
+                <div className="absolute -bottom-0.5 -right-0.5 bg-white rounded-full p-0.5 border border-slate-200 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm">
+                  <LogOut size={12} className="text-rose-500" />
                 </div>
               </button>
             </div>
@@ -256,8 +257,18 @@ export default function App() {
 
           <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
             <div className="max-w-[1600px] mx-auto">
+              {activeMenu === "forecast" && <ForecastDashboard />}
               {activeMenu === "dashboard" && <DashboardHome />}
-              {activeMenu === "products" && <ProductManagement onCreate={() => setActiveMenu("add-product")} />}
+              {activeMenu === "products" && (
+                <div className="space-y-5">
+                  <div className="inline-flex p-1 bg-white border border-slate-200 rounded-xl">
+                    {[{ id: "list", label: "รายการสินค้า" }, { id: "cost", label: "คำนวณต้นทุนการผลิต" }].map((t) => (
+                      <button key={t.id} onClick={() => setProductTab(t.id)} className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${productTab === t.id ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{t.label}</button>
+                    ))}
+                  </div>
+                  {productTab === "list" ? <ProductManagement onCreate={() => setActiveMenu("add-product")} /> : <ProductionCalculator />}
+                </div>
+              )}
               {activeMenu === "add-product" && <AddProduct onBack={() => setActiveMenu("products")} />}
               {activeMenu === "stock" && <StockMovement onNavigate={(page) => setActiveMenu(page)} />}
               {activeMenu === "stock-view" && <StockView onBack={() => setActiveMenu("stock")} />}

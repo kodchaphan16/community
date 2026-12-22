@@ -920,6 +920,117 @@ app.delete("/api/admin/users/:id", (req, res) => {
 });
 
 // ==========================================
+// 📈 Forecast & Production Recommendation (MOCK)
+// ใช้วิธีค่าเฉลี่ยตามวันในสัปดาห์ของ 8 สัปดาห์ล่าสุด เป็นข้อมูลตัวอย่าง
+// ระหว่างรอเชื่อมโมเดล XGBoost (FastAPI) จริงในขั้นถัดไป
+// ==========================================
+app.get("/api/forecast/recommendations", async (req, res) => {
+  const { org_id } = req.query;
+  if (!org_id) return res.status(400).json({ message: "org_id is required" });
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+  try {
+    const [rows] = await db.query(
+      `SELECT DATE_FORMAT(o.order_date, '%Y-%m-%d') AS d, oi.product_id, SUM(oi.quantity) AS qty
+       FROM orders o JOIN order_items oi ON oi.order_id = o.id
+       WHERE o.organization_id = ? AND o.order_date >= DATE_SUB(
+         (SELECT MAX(order_date) FROM orders WHERE organization_id = ?), INTERVAL 56 DAY)
+       GROUP BY d, oi.product_id ORDER BY d`,
+      [org_id, org_id]
+    );
+    const [products] = await db.query(
+      `SELECT p.id, p.name, p.unit, p.stock,
+        COALESCE((SELECT SUM(quantity) FROM production_batches pb
+                  WHERE pb.product_id = p.id AND pb.status = 'in_progress'), 0) AS in_progress
+       FROM products p WHERE p.organization_id = ?
+         AND EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id)
+       ORDER BY p.id`,
+      [org_id]
+    );
+    if (rows.length === 0 || products.length === 0) {
+      return res.json({ is_mock: true, products: [], history: [], forecast: [], metrics: [] });
+    }
+
+    const lastDate = new Date(rows[rows.length - 1].d + "T00:00:00");
+    const byProduct = {};
+    const totalByDate = {};
+    rows.forEach((r) => {
+      const q = Number(r.qty);
+      (byProduct[r.product_id] = byProduct[r.product_id] || {})[r.d] = q;
+      totalByDate[r.d] = (totalByDate[r.d] || 0) + q;
+    });
+
+    // ค่าเฉลี่ยตามวันในสัปดาห์ (0=อาทิตย์) ต่อสินค้า
+    const dowAvg = {};
+    products.forEach((p) => {
+      const sums = Array(7).fill(0), cnt = Array(7).fill(0);
+      Object.entries(byProduct[p.id] || {}).forEach(([d, q]) => {
+        const w = new Date(d + "T00:00:00").getDay();
+        sums[w] += q; cnt[w] += 1;
+      });
+      dowAvg[p.id] = sums.map((s, i) => (cnt[i] ? s / cnt[i] : 0));
+    });
+
+    const forecastDaily = [];
+    const perProduct = {};
+    products.forEach((p) => (perProduct[p.id] = { f7: 0, f30: 0, forecast: [] }));
+    for (let i = 1; i <= 30; i++) {
+      const day = new Date(lastDate);
+      day.setDate(day.getDate() + i);
+      const dayStr = fmt(day);
+      let total = 0;
+      products.forEach((p) => {
+        const v = dowAvg[p.id][day.getDay()];
+        total += v;
+        perProduct[p.id].f30 += v;
+        if (i <= 7) perProduct[p.id].f7 += v;
+        perProduct[p.id].forecast.push({ date: dayStr, qty: Math.round(v) });
+      });
+      forecastDaily.push({ date: dayStr, qty: Math.round(total) });
+    }
+
+    const sortedDates = Object.keys(totalByDate).sort().slice(-60);
+    const history = sortedDates.map((d) => ({ date: d, qty: totalByDate[d] }));
+
+    const result = products.map((p) => {
+      const stock = Number(p.stock), inProg = Number(p.in_progress);
+      const f7 = Math.round(perProduct[p.id].f7), f30 = Math.round(perProduct[p.id].f30);
+      const prodHist = sortedDates.map((d) => ({
+        date: d,
+        qty: (byProduct[p.id] && byProduct[p.id][d]) ? byProduct[p.id][d] : 0,
+      }));
+      return {
+        product_id: p.id, name: p.name, unit: p.unit,
+        stock, in_progress: inProg, forecast_7: f7, forecast_30: f30,
+        recommend_7: Math.max(0, f7 - (stock + inProg)),
+        recommend_30: Math.max(0, f30 - (stock + inProg)),
+        history: prodHist,
+        forecast: perProduct[p.id].forecast,
+      };
+    });
+
+    res.json({
+      is_mock: true,
+      method: "weekday-average (placeholder)",
+      last_data_date: fmt(lastDate),
+      products: result,
+      history,
+      forecast: forecastDaily,
+      // ค่าตัวอย่างเพื่อวางตำแหน่งแสดงผล จะแทนด้วยผลเทรนจริงในขั้น 3
+      metrics: [
+        { model: "XGBoost Regression", mae: 3.2, rmse: 4.6 },
+        { model: "Linear Regression (baseline)", mae: 4.9, rmse: 6.8 },
+      ],
+    });
+  } catch (error) {
+    console.error("GET /api/forecast/recommendations error:", error);
+    res.status(500).json({ message: "Forecast failed", error: error.message });
+  }
+});
+
+// ==========================================
 // 🏭 Production Batches APIs (กำลังผลิต / เสร็จสิ้น)
 // ==========================================
 

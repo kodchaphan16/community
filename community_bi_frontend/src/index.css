@@ -1,13 +1,21 @@
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap");
 
 @theme {
-  --font-sans: "Prompt", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Prompt", ui-monospace, monospace;
+  --font-sans: "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Sans Thai", ui-monospace, monospace;
+}
+
+:root {
+  --brand-primary: #4f46e5;
+  --brand-primary-dark: #3730a3;
+  --brand-surface: #f4f6fb;
+  --brand-sidebar: #0f172a;
 }
 
 html {
-  font-family: "Prompt", sans-serif;
+  font-family: "IBM Plex Sans Thai", sans-serif;
+  background-color: var(--brand-surface);
 }
 
 body,
@@ -24,9 +32,24 @@ select {
 .swal2-html-container,
 .swal2-confirm,
 .swal2-cancel {
-  font-family: "Prompt", sans-serif !important;
+  font-family: "IBM Plex Sans Thai", sans-serif !important;
 }
 
 .recharts-wrapper text {
-  font-family: "Prompt", sans-serif;
+  font-family: "IBM Plex Sans Thai", sans-serif;
+}
+
+/* Custom sleek scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
 }

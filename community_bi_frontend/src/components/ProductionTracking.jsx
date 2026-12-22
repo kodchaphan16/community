@@ -55,7 +55,7 @@ export default function ProductionTracking() {
     }
     setLoading(true);
     try {
-      const res = await fetch(apiUrl(`/api/production-batches?org_id=${orgId}`));
+      const res = await fetch(apiUrl(`/production-batches?org_id=${orgId}`));
       if (!res.ok) throw new Error("โหลดข้อมูลไม่สำเร็จ");
       const data = await res.json();
       setBatches(Array.isArray(data.batches) ? data.batches : []);
@@ -92,7 +92,7 @@ export default function ProductionTracking() {
 
     setSubmitting(true);
     try {
-      const res = await fetch(apiUrl("/api/production-batches"), {
+      const res = await fetch(apiUrl("/production-batches"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -133,14 +133,14 @@ export default function ProductionTracking() {
       html: `สินค้า <b>${batch.product_name}</b> จำนวน <b>${batch.quantity} ${batch.unit || "ชิ้น"}</b><br/>จะถูกบวกเข้าสต็อกคงเหลือโดยอัตโนมัติ`,
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#059669",
+      confirmButtonColor: "#4f46e5",
       confirmButtonText: "ยืนยัน ผลิตเสร็จสิ้น",
       cancelButtonText: "ยกเลิก",
     });
     if (!result.isConfirmed) return;
 
     try {
-      const res = await fetch(apiUrl(`/api/production-batches/${batch.id}/complete`), {
+      const res = await fetch(apiUrl(`/production-batches/${batch.id}/complete`), {
         method: "PATCH",
       });
       const data = await res.json();
@@ -171,7 +171,7 @@ export default function ProductionTracking() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await fetch(apiUrl(`/api/production-batches/${batch.id}`), {
+      const res = await fetch(apiUrl(`/production-batches/${batch.id}`), {
         method: "DELETE",
       });
       const data = await res.json();
@@ -239,7 +239,7 @@ export default function ProductionTracking() {
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-            <PlusCircle size={22} className="text-emerald-600" />
+            <PlusCircle size={22} className="text-indigo-600" />
             บันทึกรายการสั่งผลิตใหม่ (สถานะ: กำลังผลิต)
           </h3>
           <button
@@ -260,7 +260,7 @@ export default function ProductionTracking() {
             <select
               value={productId}
               onChange={(e) => setProductId(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-base font-bold text-slate-800 bg-white"
+              className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none text-base font-bold text-slate-800 bg-white"
               required
             >
               <option value="">-- เลือกสินค้าที่จะผลิต --</option>
@@ -283,7 +283,7 @@ export default function ProductionTracking() {
               placeholder="เช่น 50"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-base font-bold text-slate-800"
+              className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none text-base font-bold text-slate-800"
               required
             />
           </div>
@@ -297,7 +297,7 @@ export default function ProductionTracking() {
               placeholder="เช่น ล็อตรอบสัปดาห์นี้"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-base text-slate-800"
+              className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none text-base text-slate-800"
             />
           </div>
 
@@ -305,7 +305,7 @@ export default function ProductionTracking() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-12 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black text-base transition-colors shadow-sm"
+              className="w-full h-12 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-base transition-colors shadow-sm"
             >
               {submitting ? "กำลังบันทึก..." : "+ เริ่มผลิต"}
             </button>
@@ -346,7 +346,7 @@ export default function ProductionTracking() {
                     <td className="py-3.5 px-4 text-right font-black text-amber-600">
                       {inProg > 0 ? `+${inProg.toLocaleString()}` : "0"}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-black text-emerald-700">
+                    <td className="py-3.5 px-4 text-right font-black text-indigo-700">
                       {(stock + inProg).toLocaleString()}
                     </td>
                     <td className="py-3.5 px-4 text-center text-sm font-bold text-slate-500">
@@ -385,7 +385,7 @@ export default function ProductionTracking() {
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-colors ${
                   statusFilter === tab.id
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-indigo-600 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
@@ -440,7 +440,7 @@ export default function ProductionTracking() {
                       <div className="inline-flex items-center gap-2">
                         <button
                           onClick={() => handleCompleteBatch(b)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
                         >
                           <CheckCircle2 size={14} /> เสร็จสิ้น
                         </button>
